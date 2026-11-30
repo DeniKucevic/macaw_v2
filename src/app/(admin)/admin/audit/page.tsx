@@ -21,6 +21,7 @@ const actionLabel: Record<string, string> = {
   MEMBER_DELETED: "Član obrisan",
   PASSWORD_RESET: "Lozinka resetovana",
   MEMBERSHIP_ASSIGNED: "Članarina dodeljena",
+  MEMBERSHIP_UPDATED: "Članarina izmenjena",
   PLAN_DELETED: "Plan obrisan",
   PLAN_DEACTIVATED: "Plan deaktiviran",
   DEVICE_OFFLINE: "Uređaj van mreže",
