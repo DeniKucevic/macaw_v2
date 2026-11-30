@@ -5,6 +5,10 @@ import { getSession } from "@/lib/session";
 import { ok, err, unauthorized, forbidden, notFound } from "@/lib/api-helpers";
 import { Role } from "@/generated/prisma/client";
 import { addDays } from "date-fns";
+import { changedFields, logAudit } from "@/lib/audit";
+
+// Fields a staff edit can change; their before/after values go into the audit log.
+const AUDITED_FIELDS = ["status", "expiresAt", "sessionsTotal", "sessionsUsed", "maxPerDay"] as const;
 
 const UpdateMembershipSchema = z.object({
   status: z.enum(["ACTIVE", "EXPIRED", "SUSPENDED", "CANCELLED"]).optional(),
@@ -89,6 +93,25 @@ export async function PUT(
     data: updateData,
     include: { plan: true, user: { select: { id: true, name: true, email: true } } },
   });
+
+  const changes = changedFields(membership, updated, AUDITED_FIELDS);
+  if (Object.keys(changes).length > 0) {
+    await logAudit({
+      gymId: staff.gymId,
+      actorId: staff.id,
+      actorName: staff.name,
+      action: "MEMBERSHIP_UPDATED",
+      targetType: "Membership",
+      targetId: id,
+      targetLabel: updated.user.name,
+      details: {
+        plan: updated.plan.name,
+        ...(extendDays ? { extendDays } : {}),
+        ...(addSessions ? { addSessions } : {}),
+        changes,
+      },
+    });
+  }
 
   return ok(updated);
 }

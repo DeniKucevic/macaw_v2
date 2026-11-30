@@ -1,0 +1,23 @@
+# Typecheck + unit tests (entry rules, offline sync, membership audit) on every push and PR.
+name: test
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      # The generated Prisma client is needed for types; no database is used.
+      - run: npx prisma generate
+        env:
+          DATABASE_URL: postgresql://ci@localhost:5432/ci
+      - run: npm run typecheck
+      - run: npm test
